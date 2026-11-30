@@ -1,3 +1,4 @@
+import enum
 import collections
 import heapq
 import queue
@@ -21,10 +22,9 @@ class Node:
 
 
 class LRUCache:
-
     def __init__(self, capacity: int):
-        self.cache:OrderedDict[int,int] = collections.OrderedDict()
-        self.capacity:int = capacity
+        self.cache: OrderedDict[int, int] = collections.OrderedDict()
+        self.capacity: int = capacity
 
     def get(self, key: int) -> int:
         item = self.cache.get(key)
@@ -41,6 +41,41 @@ class LRUCache:
 
         if len(self.cache) > self.capacity:
             self.cache.popitem(last=False)
+
+
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+#使用嵌套字典的方式进行，其中cur = curxxx都是指针迭代的方式
+class Trie:
+    # 初始化一个空节点让别的数组能指向他
+    def __init__(self):
+        self.root = {}
+
+    def insert(self, word: str) -> None:
+        cur = self.root
+        for ch in word:
+            cur = cur.setdefault(ch,{})
+        cur['#'] = True
+
+    def search(self, word: str) -> bool:
+        cur = self.root
+        for ch in word:
+            if ch not in cur:
+                return False
+            cur = cur[ch]
+
+        return cur.get('#', False)
+
+    def startsWith(self, prefix: str) -> bool:
+        cur = self.root
+        for ch in prefix:
+            if ch not in cur:
+                return False
+            cur = cur[ch]
+        return True
 
 
 class Solution:
@@ -457,7 +492,7 @@ class Solution:
         return False
 
     # 因为在慢指针超越1圈前快指针走完两圈，因此慢指针不可能走完一圈，剩余路程到到环入口是初始节点到环入口差几圈，该圈数等于快指针走的圈数
-    def detectCycle(self, head: Optional[ListNode]) -> Optional[ListNode]:
+    def detectCycle(self, head: ListNode | None) -> ListNode | None:
         fast = slow = head
         while fast and fast.next:
             fast = fast.next.next
@@ -663,3 +698,313 @@ class Solution:
                 heapq.heappush(heap, (list_head.val, i, list_head))
             head = head.next
         return dummy.next
+
+    def inorderTraversal(self, root: TreeNode | None) -> list[int]:
+        def inorder(res: list, root: TreeNode):
+            if not root:
+                return
+            inorder(res, root.left)
+            res.append(root.val)
+            inorder(res, root.right)
+
+        res = []
+        inorder(res, root)
+        return res
+
+    def maxDepth(self, root: TreeNode | None) -> int:
+        return (
+            max(self.maxDepth(root.left), self.maxDepth(root.right)) + 1 if root else 0
+        )
+
+    def invertTree(self, root: TreeNode | None) -> TreeNode | None:
+        if not root:
+            return
+        root.left, root.right = root.right, root.left
+        self.invertTree(root.left)
+        self.invertTree(root.right)
+        return root
+
+    # 比较本节点，传递的是可能会成功的节点
+    def isSymmetric(self, root: TreeNode | None) -> bool:
+        if not root:
+            return
+
+        def isSy(left: TreeNode, right: TreeNode) -> bool:
+            if not left and not right:
+                return True
+            elif (left and not right) or (right and not left):
+                return False
+
+            return (
+                left.val == right.val
+                and isSy(left.left, right.right)
+                and isSy(left.right, right.left)
+            )
+
+        return isSy(root.left, root.right)
+
+    # 边遍历b边计数，使用m[0]接受，别忘了不要重复递归
+    def diameterOfBinaryTree(self, root: TreeNode | None) -> int:
+        if not root:
+            return 0
+
+        def meas(m: list[int], root: TreeNode):
+            if not root:
+                return 0
+            left_l = meas(m, root.left)
+            left_r = meas(m, root.right)
+            m[0] = max(m[0], left_l + left_r)
+            return max(left_l, left_r) + 1
+
+        m = [0]
+        meas(m, root)
+        return m[0]
+
+    # 需要一个临时的队列在每次迭代时放入下一层的，然后直接修改引用即可，别忘了判断是否为空
+    def levelOrder(self, root: TreeNode | None) -> list[list[int]]:
+        q1: deque[TreeNode] = collections.deque()
+        res: list[list[int]] = []
+        if root:
+            q1.append(root)
+        # 一口气当前q所有的数据，并将新的数据放到下一个队列当中
+        while q1:
+            t: list[int] = []
+            q2 = collections.deque()
+            while q1:
+                cur = q1.popleft()
+                t.append(cur.val)
+                if cur.left:
+                    q2.append(cur.left)
+                if cur.right:
+                    q2.append(cur.right)
+
+            res.append(t)
+            q1 = q2
+        return res
+
+    # 首先是别忘了切片的上下界，其次别忘了中止条件
+    def sortedArrayToBST(self, nums: list[int]) -> TreeNode | None:
+        if not nums:
+            return None
+        l = len(nums)
+        mid = l // 2
+        root = TreeNode(nums[l // 2])
+        root.left = self.sortedArrayToBST(nums[:mid])
+        root.right = self.sortedArrayToBST(nums[mid + 1 :])
+        return root
+
+    # 内嵌一个递归，记的把范围也传上
+    def isValidBST(self, root: TreeNode | None) -> bool:
+        def dfs(node: TreeNode | None, low: int, high: int) -> bool:
+            if not node:
+                return True
+
+            if not (low < node.val < high):
+                return False
+
+            return dfs(node.left, low, node.val) and dfs(node.right, node.val, high)
+
+        return dfs(root, -(1 << 32), 1 << 32)
+
+    def kthSmallest(self, root: TreeNode | None, k: int) -> int:
+        stack = []
+        while stack or root:
+            while root:
+                stack.append(root)
+                root = root.left
+            root = stack.pop()
+            k -= 1
+            if k == 0:
+                return root.val
+            root = root.right
+
+    # 层遍历
+    def rightSideView(self, root: TreeNode | None) -> list[int]:
+        q: deque[TreeNode] = deque()
+        res: list[TreeNode] = []
+        if root:
+            q.append(root)
+        while q:
+            line: deque[TreeNode] = deque()
+            while q:
+                cur = q.popleft()
+                if len(q) == 0:
+                    res.append(cur.val)
+                if cur.left:
+                    line.append(cur.left)
+                if cur.right:
+                    line.append(cur.right)
+            q = line
+        return res
+
+    # 空间O1的算法，不断的将左子树的最右节点后面改为根节点的右节点
+    def flatten(self, root: TreeNode | None) -> None:
+        tmp = root
+        while tmp:
+            # 这是左节点，可能为空
+            left = tmp.left
+
+            # 左节点的最右节点，left节点为空的时候为空
+            cur = left
+            while cur and cur.right:
+                cur = cur.right
+
+            # 若不为空进行位置的切换
+            if cur:
+                cur.right = tmp.right
+                tmp.right = left
+                tmp.left = None
+
+            # 完成这一轮以后当前节点变为右节点
+            tmp = tmp.right
+        return root
+
+    # 经典的先序和中序构造，root的左节点递归，右节点递归，使用map取index以及使用迭代器简化麻烦的preorder传参
+    def buildTree(self, preorder: list[int], inorder: list[int]) -> TreeNode | None:
+        pos = {val: i for i, val in enumerate(inorder)}
+        pre_iter = iter(preorder)
+
+        def dfs(start: int, end: int) -> TreeNode | None:
+            if start > end:
+                return None
+            val = next(pre_iter)
+            mid = pos[val]
+            root = TreeNode(val)
+            root.left = dfs(start, mid - 1)
+            root.right = dfs(mid + 1, end)
+            return root
+
+        return dfs(0, len(inorder) - 1)
+
+    # 回溯，前缀和
+    def pathSum(self, root: TreeNode | None, targetSum: int) -> int:
+        # 这个记载的是当前路径的前缀和出现的次数
+        cnt: dict[int, int] = collections.defaultdict(int)
+        cnt[0] = 1
+
+        def dfs(node: TreeNode | None, this_sum: int) -> int:
+            if not node:
+                return 0
+
+            this_sum += node.val
+            # 这个做差就是判断之前有没有子数组满足这个结果
+            ans = cnt[this_sum - targetSum]
+            # 回溯准备
+            cnt[this_sum] += 1
+            ans += dfs(node.left, this_sum)
+            ans += dfs(node.right, this_sum)
+            cnt[this_sum] -= 1
+
+            return ans
+
+        return dfs(root, 0)
+
+    # 最近公共祖先，六行标准答案，很好背诵，汇报的主体推荐为节点本身
+    def lowestCommonAncestor(
+        self, root: TreeNode, p: TreeNode, q: TreeNode
+    ) -> TreeNode:
+        if not root or root is p or root is q:
+            return root
+
+        left = self.lowestCommonAncestor(root.left, p, q)
+        right = self.lowestCommonAncestor(root.right, p, q)
+        if left and right:
+            return root
+
+        return left or right
+
+    # 最大和，这个hard题不难和最长直径差不多，左侧右侧可以小于0不取，每次递归尝试更新最大值，向上只传递一条路径的最大值
+    def maxPathSum(self, root: TreeNode | None) -> int:
+        m = [-(1 << 32)]
+
+        def helper(root) -> int:
+            if root is None:
+                return 0
+            left = max(helper(root.left), 0)
+            right = max(helper(root.right), 0)
+            m[0] = max(m[0], left + right + root.val)
+            return max(left, right) + root.val
+
+        helper(root)
+        return m[0]
+
+    # 遍历1到将整个岛屿dfs改为-1
+    def numIslands(self, grid: list[list[str]]) -> int:
+        r = 0
+
+        def helper(grid: list[list[str]], i, j):
+            if not 0 <= i < len(grid) or not 0 <= j < len(grid[0]) or grid[i][j] != "1":
+                return
+            grid[i][j] = "-1"
+            helper(grid, i + 1, j)
+            helper(grid, i - 1, j)
+            helper(grid, i, j + 1)
+            helper(grid, i, j - 1)
+
+        for i in range(len(grid)):
+            for j in range(len(grid[0])):
+                if grid[i][j] == "1":
+                    helper(grid, i, j)
+                    r += 1
+
+        return r
+
+    # bfs,新鲜数量标记一下，t不要多+1，开始第一轮取出时事件为0，如果没有就不进循环了，还要加个fresh判断条件
+    def orangesRotting(self, grid: list[list[int]]) -> int:
+        q: deque[tuple[int, int]] = collections.deque()
+        m, n = len(grid), len(grid[0])
+        fresh = 0
+        for i in range(m):
+            for j in range(n):
+                # 橘子腐烂入队列
+                if grid[i][j] == 2:
+                    q.append((i, j))
+                if grid[i][j] == 1:
+                    fresh += 1
+        t = 0
+        while q and fresh > 0:
+            q_t: deque[(int, int)] = collections.deque()
+            while q:
+                (i, j) = q.popleft()
+
+                for i_index, j_index in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+                    if (
+                        0 <= i + i_index < m
+                        and 0 <= j + j_index < n
+                        and grid[i + i_index][j + j_index] == 1
+                    ):
+                        grid[i + i_index][j + j_index] = 2
+                        fresh -= 1
+                        q_t.append((i + i_index, j + j_index))
+            t += 1
+            q = q_t
+
+        return t if fresh == 0 else -1
+
+    # bfs，拓扑排序，先找到没有被引用的课程，好复杂，画图慢慢想
+    def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:
+        # 建立邻接表，这个需要的是选择和needs的table
+        table: list[list[int]] = [[] for _ in range(numCourses)]
+        # 计数数组，计算被需要的次数,index作为被需要者
+        needs: list[int] = [0] * numCourses
+
+        # 先找到不被任何课程需要的课程，也就是在choose当中出现但是在need当中没有出现的
+        for choose, need in prerequisites:
+            table[choose].append(need)
+            needs[need] += 1
+
+        l1: list[int] = [
+            need for need, chooose_num in enumerate(needs) if chooose_num == 0
+        ]
+
+        # 现在找到了start,使用dfs
+        while l1:
+            l2 = []
+            for i in l1:
+                numCourses -= 1
+                for nxt in table[i]:
+                    needs[nxt] -= 1
+                    if needs[nxt] == 0:
+                        l2.append(nxt)
+            l1 = l2
+        return numCourses == 0
