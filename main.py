@@ -12,7 +12,6 @@ class ListNode:
     def __init__(self, x):
         self.val = x
         self.next = None
-    
 
 
 class Node:
@@ -49,7 +48,9 @@ class TreeNode:
         self.val = val
         self.left = left
         self.right = right
-#使用嵌套字典的方式进行，其中cur = curxxx都是指针迭代的方式
+
+
+# 使用嵌套字典的方式进行，其中cur = curxxx都是指针迭代的方式
 class Trie:
     # 初始化一个空节点让别的数组能指向他
     def __init__(self):
@@ -58,7 +59,7 @@ class Trie:
     def insert(self, word: str) -> None:
         cur = self.root
         for ch in word:
-            cur = cur.setdefault(ch,{})
+            cur = cur.setdefault(ch, {})
         cur['#'] = True
 
     def search(self, word: str) -> bool:
@@ -259,7 +260,7 @@ class Solution:
                     count += 1
                 left += 1
 
-        return s[start : start + min_len] if min_len <= len(s) else ""
+        return s[start: start + min_len] if min_len <= len(s) else ""
 
     # 依旧前缀和，每次循环取最大最小值，做差即可
     def maxSubArray(self, nums: list[int]) -> int:
@@ -437,7 +438,7 @@ class Solution:
 
     # 路径和加起来是相同的 A + C + B = B + C + A 其中A为A链表，B为B链表，C为公共剩余部分
     def getIntersectionNode(
-        self, headA: ListNode, headB: ListNode
+            self, headA: ListNode, headB: ListNode
     ) -> Optional[ListNode]:
         p = headA
         q = headB
@@ -508,7 +509,7 @@ class Solution:
 
     # 标准的merge非常简单
     def mergeTwoLists(
-        self, list1: ListNode | None, list2: ListNode | None
+            self, list1: ListNode | None, list2: ListNode | None
     ) -> ListNode | None:
         head = ListNode()
         p = head
@@ -525,7 +526,7 @@ class Solution:
 
     # 两数相加，留个进位一起判0循环加就完了
     def addTwoNumbers(
-        self, l1: ListNode | None, l2: ListNode | None
+            self, l1: ListNode | None, l2: ListNode | None
     ) -> ListNode | None:
         carry = 0
         p = head = ListNode()
@@ -737,9 +738,9 @@ class Solution:
                 return False
 
             return (
-                left.val == right.val
-                and isSy(left.left, right.right)
-                and isSy(left.right, right.left)
+                    left.val == right.val
+                    and isSy(left.left, right.right)
+                    and isSy(left.right, right.left)
             )
 
         return isSy(root.left, root.right)
@@ -791,7 +792,7 @@ class Solution:
         mid = l // 2
         root = TreeNode(nums[l // 2])
         root.left = self.sortedArrayToBST(nums[:mid])
-        root.right = self.sortedArrayToBST(nums[mid + 1 :])
+        root.right = self.sortedArrayToBST(nums[mid + 1:])
         return root
 
     # 内嵌一个递归，记的把范围也传上
@@ -902,7 +903,7 @@ class Solution:
 
     # 最近公共祖先，六行标准答案，很好背诵，汇报的主体推荐为节点本身
     def lowestCommonAncestor(
-        self, root: TreeNode, p: TreeNode, q: TreeNode
+            self, root: TreeNode, p: TreeNode, q: TreeNode
     ) -> TreeNode:
         if not root or root is p or root is q:
             return root
@@ -970,9 +971,9 @@ class Solution:
 
                 for i_index, j_index in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
                     if (
-                        0 <= i + i_index < m
-                        and 0 <= j + j_index < n
-                        and grid[i + i_index][j + j_index] == 1
+                            0 <= i + i_index < m
+                            and 0 <= j + j_index < n
+                            and grid[i + i_index][j + j_index] == 1
                     ):
                         grid[i + i_index][j + j_index] = 2
                         fresh -= 1
@@ -1009,3 +1010,83 @@ class Solution:
                         l2.append(nxt)
             l1 = l2
         return numCourses == 0
+    
+	# 回溯的内容，首先记录路径，判断路径走了没
+    # 声明path，确认入参，确认终止条件，循环遍历，判断是否已经走过，走过就continue，没走过就加入path，递归回溯，回溯后pop
+    def permute(self, nums: list[int]) -> list[list[int]]:
+        path = []
+        res = []
+        maxlen = len(nums)
+        def backtracing() -> None:
+            if len(path) == maxlen:
+                res.append(path.copy())
+                return
+            for i in range(maxlen):
+                if nums[i] in path:
+                    continue
+                path.append(nums[i])
+                backtracing()
+                path.pop()
+
+        backtracing()
+        return res
+    
+	# 与上一题不同的是加上了个start参数,终止条件发生了变化
+    def subsets(self, nums: list[int]) -> list[list[int]]:
+        path = []
+        res = []
+        maxlen = len(nums)
+        def backtracing(start: int) -> None:
+            res.append(path.copy())
+            if len(path) == maxlen:
+                return
+            for i in range(start,maxlen):
+                path.append(nums[i])
+                backtracing(i + 1)
+                path.pop()
+        backtracing(0)
+        return res
+            
+
+
+    def letterCombinations(self, digits: str) -> list[str]:
+        res = []
+        m = {
+            "2":"abc",
+            "3":"def",
+            "4":"ghi",
+            "5":"jkl",
+            "6":"mno",
+            "7":"pqrs",
+            "8":"tuv",
+            "9":"wxyz"
+        }
+        # 入参需要数字字符对照表，需要当前的数字
+        def backtracing(path: str,index: int) -> None:
+                if len(path) == len(digits):
+                    res.append(path)
+                    return
+                #每个数字迭代一次
+                for c in m[digits[index]]:
+                    backtracing(path + c,index + 1)
+        backtracing("",0)
+        return res
+    # 与顺序无关的传递i进行剪枝
+    def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
+        path:list[int] = []
+        res = []
+        def backtracing(start:int):
+            if sum(path) == target:
+                res.append(path.copy())
+                return 
+            elif sum(path) > target:
+                return
+            
+            for i in range(start,len(candidates)):
+                path.append(candidates[i])
+                backtracing(i)
+                path.pop()
+        backtracing(0)
+        return res
+
+        
