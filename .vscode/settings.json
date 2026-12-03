@@ -19,5 +19,7 @@
         "editor.insertSpaces": true,
         "editor.tabSize": 4,
         "editor.detectIndentation": false
-    }
+	},
+	"python.analysis.autoImportCompletions": true,
+	"python.analysis.languageServerMode": "full"
 }

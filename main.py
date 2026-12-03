@@ -1,6 +1,7 @@
 import enum
 import collections
 import heapq
+from math import inf
 import queue
 from xmlrpc.client import FastMarshaller
 from typing import Optional
@@ -11,8 +12,8 @@ from collections import deque, OrderedDict
 class ListNode:
     def __init__(self, x):
         self.val = x
-        self.next = None
-
+        self.next = None    
+        
 
 class Node:
     def __init__(self, x: int, next: "Node" = None, random: "Node" = None):
@@ -81,7 +82,7 @@ class Trie:
 
 
 class Solution:
-    # 先查询是否存在再存入值
+    #先查询是否存在再存入值
     def twoSum(self, nums: list[int], target: int) -> list[int]:
         rmap: dict[int, int] = {}
         for i, n in enumerate(nums):
@@ -679,7 +680,7 @@ class Solution:
             subLength <<= 1
 
         return dummyHead.next
-
+    #总体思路，队列转换为堆，一直从头部拿数据放到dummy当中
     def mergeKLists(self, lists: list[ListNode | None]) -> ListNode | None:
         heap = []
 
@@ -1071,6 +1072,7 @@ class Solution:
                     backtracing(path + c,index + 1)
         backtracing("",0)
         return res
+    
     # 与顺序无关的传递i进行剪枝
     def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
         path:list[int] = []
@@ -1089,4 +1091,164 @@ class Solution:
         backtracing(0)
         return res
 
+    # 先构建dp子串表，在回溯的运行顺序时内回文串永远是先得出结果的，可以在回溯时填dp表，此外这是无顺序的因此从start开始便利
+    def partition(self, s: str) -> list[list[str]]:
+        n = len(s)
+        dp = [[False] * n for _ in range(n)]
+        res = []
+        path = []
+        for i in range(n):
+            dp[i][i] = True
+        def backtracing(start:int):
+            nonlocal s
+            if start == n:
+                res.append(path[:])
+                return
+            for i in range(start,n):
+               if (i - start <=2 or dp[start + 1][i - 1]) and s[start] == s[i]:
+                    dp[start][i] = True
+                    path.append(s[start:i+1])
+                    backtracing(i + 1)
+                    path.pop()
+        backtracing(0)
+        return res
+
+    # 超级经典的N皇后问题，思路上其实并不困难关键是对角线可以用坐标差和判断重复
+    def solveNQueens(self, n: int) -> list[list[str]]:
+        # 生成我们的棋盘
+        table = ["." * n for _ in range(n)]
+        row = [False] * n
+        res = []
+        # 主对角线和副对角线，n皇后的对角线i - j和i + j相同的时候我们发现是在一个对角线上的，因此只需要记录这些值是否存在即可！
+        diag1 = [False] * (2*n - 1) #i - j:1-n..n-1 使用时需要集体+n-1
+        diag2 = [False] * (2*n - 1) #i + j:0..2n-2
+        # 我发现关键是皇后的位置如何高效的传递给下一行，实际上我们直接使用两个list就可以直接传递下去，因此递归需要一个数组
+        # 行是依次的因此无需判断，列用个line记录下就行
+        def backtracing(line_num:int):
+            if line_num == n:
+                res.append(table.copy())
+                return
+            for i in range(n):
+                if diag1[line_num - i + n - 1] or diag2[line_num + i] or row[i]:
+                    continue
+                table[line_num] = "." * i + "Q" + "." * (n - i - 1)
+                diag1[line_num - i + n - 1] = True
+                diag2[line_num + i] = True
+                row[i] = True
+                backtracing(line_num + 1)
+                diag1[line_num - i + n - 1] = False
+                diag2[line_num + i] = False
+                row[i] = False
+        backtracing(0)
+        return res
+    
+    
+    # 边界情况只能死记硬背，首位都要在真的节点上，折半时left + (ight - left)//2，while循环带等于，不相等时带偏移，返回start
+    def searchInsert(self, nums: list[int], target: int) -> int:
+        start = -1
+        end = len(nums)
+        while start < end:
+            mid = (start + end)//2
+            if nums[mid] == target:
+                return mid
+            elif nums[mid] < target:
+                start = mid
+            else:
+                end = mid
+                
+        return start
+    
+    # 同第一题
+    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
+        m = len(matrix)
+        n: int = len(matrix[0])
+        start = -1
+        end = m * n 
+        while start < end:
+            mid = (start + end)//2
+            if matrix[mid // n ][mid % n] == target:
+                return True
+            elif matrix[mid // n ][mid % n] > target:
+                end = mid 
+            else: start = mid
+        return False
+    
+    # 记住红蓝染色法，-1 n的索引,满足条件1指向，满足条件2指向，如果题目稍复杂可以分开构造两个二分查找
+    def searchRange(self, nums: list[int], target: int) -> list[int]:
+        def helper(t:int) -> int:
+            l,r = -1, len(nums)
+            while l < r:
+                mid = (l + r) // 2
+                if nums[mid] < t:
+                    l = mid
+                else:
+                    r = mid
+            return r
         
+        left = helper(target)
+        if left == len(nums) or nums[left] != target:
+            return [-1,-1]
+        return [left,helper(target + 1) - 1]
+    
+    # 红蓝染色法，右侧染色的条件，如果目标在左边递增的，那么当target < mid < end才行，如果在左侧递减的位置，那么在 target <= mid <= end 
+    def search(self, nums: list[int], target: int) -> int:
+        end = nums[-1]
+        l, r = -1, len(nums)
+        while l + 1 < r:
+            mid = (l + r) // 2
+            # 染蓝条件：mid 在 target 右边（含 target 本身）
+            if (nums[mid] <= end and nums[mid] >= target) if target <= end else (nums[mid] <= end or nums[mid] >= target):
+                r = mid
+            else:
+                l = mid
+        return r if r < len(nums) and nums[r] == target else -1
+    
+    # 旋转数组的最小值
+    def findMin(self, nums: list[int]) -> int:
+        end = nums[-1]
+        l,r = -1,len(nums)
+        while l + 1 < r:
+            mid = (l + r)//2
+            print(f"l is {l} and r is {r} mid is {mid} nums[mid] is {nums[mid]}")
+            if nums[mid] <= end:
+                r = mid
+            else:
+                l = mid
+        return nums[r] if r < len(nums) else -1
+    
+    # 这个题目红蓝染色做不出来，需要切分判断左最大和右最小是否满足条件,修改中间划分的数量可以做到前k个排序的数量
+    def findMedianSortedArrays(self, nums1: list[int], nums2: list[int]) -> float:
+        # 确保nums1最短
+        if len(nums2) < len(nums1):
+            nums1, nums2 = nums2, nums1
+        m = len(nums1)
+        n = len(nums2)
+        total = m + n
+        l,r = -1,m + 1
+
+        while l + 1 < r:
+            mid = (l + r) // 2
+            l1 = mid - 1
+            r1 = mid
+            l2 = total // 2 - 2 - l1
+            r2 = l2 + 1
+            
+            left1 = nums1[l1] if l1 >= 0 else -inf
+            right1 = nums1[r1] if r1 < m else inf
+            left2 = nums2[l2] if l2 >= 0 else -inf
+            right2 = nums2[r2] if r2 < n else inf
+            
+            if left1 <= right2 and left2 <= right1:
+                return min(right1,right2) if total % 2 == 1 else (max(left1,left2)+min(right1,right2)) / 2
+            elif left1 <= right2:
+                l = mid
+            else: r = mid
+            
+        return -1.0
+    
+    def isValid(self, s: str) -> bool:
+        
+    
+
+            
+             
