@@ -11,15 +11,18 @@
     "basedpyright.analysis.inlayHints.functionReturnTypes": true,
     "basedpyright.analysis.inlayHints.callArgumentNames": true,
     "basedpyright.analysis.inlayHints.genericTypes": true,
-    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.typeCheckingMode": "off",
     "python.analysis.inlayHints.variableTypes": true,
     "python.analysis.inlayHints.functionReturnTypes": true,
     "python.analysis.inlayHints.callArgumentNames": "partial",
     "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
         "editor.insertSpaces": true,
         "editor.tabSize": 4,
         "editor.detectIndentation": false
-	},
-	"python.analysis.autoImportCompletions": true,
-	"python.analysis.languageServerMode": "full"
+    },
+    "ruff.lint.enable": false,
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.languageServerMode": "full",
+    "python.languageServer": "None"
 }

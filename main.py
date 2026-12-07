@@ -1,19 +1,16 @@
-import enum
+from bisect import bisect_left
 import collections
 import heapq
 from math import inf
-import queue
-from xmlrpc.client import FastMarshaller
-from typing import Optional
-from typing import Any
+from typing import Counter, Optional
 from collections import deque, OrderedDict
 
 
 class ListNode:
     def __init__(self, x):
         self.val = x
-        self.next = None    
-        
+        self.next = None
+
 
 class Node:
     def __init__(self, x: int, next: "Node" = None, random: "Node" = None):
@@ -61,7 +58,7 @@ class Trie:
         cur = self.root
         for ch in word:
             cur = cur.setdefault(ch, {})
-        cur['#'] = True
+        cur["#"] = True
 
     def search(self, word: str) -> bool:
         cur = self.root
@@ -70,7 +67,7 @@ class Trie:
                 return False
             cur = cur[ch]
 
-        return cur.get('#', False)
+        return cur.get("#", False)
 
     def startsWith(self, prefix: str) -> bool:
         cur = self.root
@@ -81,8 +78,48 @@ class Trie:
         return True
 
 
+# 技巧就是维护一个正常的维护一个最小的，最小的不比他小时加入当前最小的，队列也同样使用吧，因为这是有序结构
+class MinStack:
+    def __init__(self):
+        self.st = []
+        self.min = []
+
+    def push(self, value: int) -> None:
+        self.st.append(value)
+        self.min.append(value if not self.min or self.min[-1] > value else self.min[-1])
+
+    def pop(self) -> None:
+        self.st.pop()
+        self.min.pop()
+
+    def top(self) -> int:
+        return self.st[-1]
+
+    def getMin(self) -> int:
+        return self.min[-1]
+
+
+# 很简单一个大根堆一个小根堆,左边的小根堆维护着中间值，当两侧大小相同时放到左侧，不相同的时候无脑加入右侧，每次加入是记得重新平衡
+# 立刻弹出加入的堆的堆顶然后加入到另一侧维持两侧大小一定为小根堆大一个或者两个相同大小
+class MedianFinder:
+    def __init__(self):
+        self.big_heap = []
+        self.small_heap = []
+
+    def addNum(self, num: int) -> None:
+        if len(self.small_heap) == len(self.big_heap):
+            heapq.heappush(self.small_heap, -heapq.heappushpop(self.big_heap, num))
+        else:
+            heapq.heappush(self.big_heap, -heapq.heappushpop(self.small_heap, -num))
+
+    def findMedian(self) -> float:
+        if len(self.small_heap) > len(self.big_heap):
+            return -float(self.small_heap[0])
+        return (-self.small_heap[0] + self.big_heap[0]) / 2
+
+
 class Solution:
-    #先查询是否存在再存入值
+    # 先查询是否存在再存入值
     def twoSum(self, nums: list[int], target: int) -> list[int]:
         rmap: dict[int, int] = {}
         for i, n in enumerate(nums):
@@ -261,7 +298,7 @@ class Solution:
                     count += 1
                 left += 1
 
-        return s[start: start + min_len] if min_len <= len(s) else ""
+        return s[start : start + min_len] if min_len <= len(s) else ""
 
     # 依旧前缀和，每次循环取最大最小值，做差即可
     def maxSubArray(self, nums: list[int]) -> int:
@@ -439,7 +476,7 @@ class Solution:
 
     # 路径和加起来是相同的 A + C + B = B + C + A 其中A为A链表，B为B链表，C为公共剩余部分
     def getIntersectionNode(
-            self, headA: ListNode, headB: ListNode
+        self, headA: ListNode, headB: ListNode
     ) -> Optional[ListNode]:
         p = headA
         q = headB
@@ -510,7 +547,7 @@ class Solution:
 
     # 标准的merge非常简单
     def mergeTwoLists(
-            self, list1: ListNode | None, list2: ListNode | None
+        self, list1: ListNode | None, list2: ListNode | None
     ) -> ListNode | None:
         head = ListNode()
         p = head
@@ -527,7 +564,7 @@ class Solution:
 
     # 两数相加，留个进位一起判0循环加就完了
     def addTwoNumbers(
-            self, l1: ListNode | None, l2: ListNode | None
+        self, l1: ListNode | None, l2: ListNode | None
     ) -> ListNode | None:
         carry = 0
         p = head = ListNode()
@@ -680,7 +717,8 @@ class Solution:
             subLength <<= 1
 
         return dummyHead.next
-    #总体思路，队列转换为堆，一直从头部拿数据放到dummy当中
+
+    # 总体思路，队列转换为堆，一直从头部拿数据放到dummy当中
     def mergeKLists(self, lists: list[ListNode | None]) -> ListNode | None:
         heap = []
 
@@ -739,9 +777,9 @@ class Solution:
                 return False
 
             return (
-                    left.val == right.val
-                    and isSy(left.left, right.right)
-                    and isSy(left.right, right.left)
+                left.val == right.val
+                and isSy(left.left, right.right)
+                and isSy(left.right, right.left)
             )
 
         return isSy(root.left, root.right)
@@ -793,7 +831,7 @@ class Solution:
         mid = l // 2
         root = TreeNode(nums[l // 2])
         root.left = self.sortedArrayToBST(nums[:mid])
-        root.right = self.sortedArrayToBST(nums[mid + 1:])
+        root.right = self.sortedArrayToBST(nums[mid + 1 :])
         return root
 
     # 内嵌一个递归，记的把范围也传上
@@ -904,7 +942,7 @@ class Solution:
 
     # 最近公共祖先，六行标准答案，很好背诵，汇报的主体推荐为节点本身
     def lowestCommonAncestor(
-            self, root: TreeNode, p: TreeNode, q: TreeNode
+        self, root: TreeNode, p: TreeNode, q: TreeNode
     ) -> TreeNode:
         if not root or root is p or root is q:
             return root
@@ -972,9 +1010,9 @@ class Solution:
 
                 for i_index, j_index in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
                     if (
-                            0 <= i + i_index < m
-                            and 0 <= j + j_index < n
-                            and grid[i + i_index][j + j_index] == 1
+                        0 <= i + i_index < m
+                        and 0 <= j + j_index < n
+                        and grid[i + i_index][j + j_index] == 1
                     ):
                         grid[i + i_index][j + j_index] = 2
                         fresh -= 1
@@ -1011,13 +1049,14 @@ class Solution:
                         l2.append(nxt)
             l1 = l2
         return numCourses == 0
-    
-	# 回溯的内容，首先记录路径，判断路径走了没
+
+    # 回溯的内容，首先记录路径，判断路径走了没
     # 声明path，确认入参，确认终止条件，循环遍历，判断是否已经走过，走过就continue，没走过就加入path，递归回溯，回溯后pop
     def permute(self, nums: list[int]) -> list[list[int]]:
         path = []
         res = []
         maxlen = len(nums)
+
         def backtracing() -> None:
             if len(path) == maxlen:
                 res.append(path.copy())
@@ -1031,63 +1070,67 @@ class Solution:
 
         backtracing()
         return res
-    
-	# 与上一题不同的是加上了个start参数,终止条件发生了变化
+
+    # 与上一题不同的是加上了个start参数,终止条件发生了变化
     def subsets(self, nums: list[int]) -> list[list[int]]:
         path = []
         res = []
         maxlen = len(nums)
+
         def backtracing(start: int) -> None:
             res.append(path.copy())
             if len(path) == maxlen:
                 return
-            for i in range(start,maxlen):
+            for i in range(start, maxlen):
                 path.append(nums[i])
                 backtracing(i + 1)
                 path.pop()
+
         backtracing(0)
         return res
-            
-
 
     def letterCombinations(self, digits: str) -> list[str]:
         res = []
         m = {
-            "2":"abc",
-            "3":"def",
-            "4":"ghi",
-            "5":"jkl",
-            "6":"mno",
-            "7":"pqrs",
-            "8":"tuv",
-            "9":"wxyz"
+            "2": "abc",
+            "3": "def",
+            "4": "ghi",
+            "5": "jkl",
+            "6": "mno",
+            "7": "pqrs",
+            "8": "tuv",
+            "9": "wxyz",
         }
+
         # 入参需要数字字符对照表，需要当前的数字
-        def backtracing(path: str,index: int) -> None:
-                if len(path) == len(digits):
-                    res.append(path)
-                    return
-                #每个数字迭代一次
-                for c in m[digits[index]]:
-                    backtracing(path + c,index + 1)
-        backtracing("",0)
+        def backtracing(path: str, index: int) -> None:
+            if len(path) == len(digits):
+                res.append(path)
+                return
+            # 每个数字迭代一次
+            for c in m[digits[index]]:
+                backtracing(path + c, index + 1)
+
+        backtracing("", 0)
         return res
-    
+
     # 与顺序无关的传递i进行剪枝
     def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
-        path:list[int] = []
+        path: list[int] = []
         res = []
-        def backtracing(start:int):
+
+        def backtracing(start: int):
             if sum(path) == target:
                 res.append(path.copy())
-                return 
+                return
             elif sum(path) > target:
                 return
-            
-            for i in range(start,len(candidates)):
+
+            for i in range(start, len(candidates)):
                 path.append(candidates[i])
                 backtracing(i)
                 path.pop()
+
         backtracing(0)
         return res
 
@@ -1099,17 +1142,19 @@ class Solution:
         path = []
         for i in range(n):
             dp[i][i] = True
-        def backtracing(start:int):
+
+        def backtracing(start: int):
             nonlocal s
             if start == n:
                 res.append(path[:])
                 return
-            for i in range(start,n):
-               if (i - start <=2 or dp[start + 1][i - 1]) and s[start] == s[i]:
+            for i in range(start, n):
+                if (i - start <= 2 or dp[start + 1][i - 1]) and s[start] == s[i]:
                     dp[start][i] = True
-                    path.append(s[start:i+1])
+                    path.append(s[start : i + 1])
                     backtracing(i + 1)
                     path.pop()
+
         backtracing(0)
         return res
 
@@ -1120,11 +1165,12 @@ class Solution:
         row = [False] * n
         res = []
         # 主对角线和副对角线，n皇后的对角线i - j和i + j相同的时候我们发现是在一个对角线上的，因此只需要记录这些值是否存在即可！
-        diag1 = [False] * (2*n - 1) #i - j:1-n..n-1 使用时需要集体+n-1
-        diag2 = [False] * (2*n - 1) #i + j:0..2n-2
+        diag1 = [False] * (2 * n - 1)  # i - j:1-n..n-1 使用时需要集体+n-1
+        diag2 = [False] * (2 * n - 1)  # i + j:0..2n-2
+
         # 我发现关键是皇后的位置如何高效的传递给下一行，实际上我们直接使用两个list就可以直接传递下去，因此递归需要一个数组
         # 行是依次的因此无需判断，列用个line记录下就行
-        def backtracing(line_num:int):
+        def backtracing(line_num: int):
             if line_num == n:
                 res.append(table.copy())
                 return
@@ -1139,44 +1185,45 @@ class Solution:
                 diag1[line_num - i + n - 1] = False
                 diag2[line_num + i] = False
                 row[i] = False
+
         backtracing(0)
         return res
-    
-    
+
     # 边界情况只能死记硬背，首位都要在真的节点上，折半时left + (ight - left)//2，while循环带等于，不相等时带偏移，返回start
     def searchInsert(self, nums: list[int], target: int) -> int:
         start = -1
         end = len(nums)
         while start < end:
-            mid = (start + end)//2
+            mid = (start + end) // 2
             if nums[mid] == target:
                 return mid
             elif nums[mid] < target:
                 start = mid
             else:
                 end = mid
-                
+
         return start
-    
+
     # 同第一题
     def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
         m = len(matrix)
         n: int = len(matrix[0])
         start = -1
-        end = m * n 
+        end = m * n
         while start < end:
-            mid = (start + end)//2
-            if matrix[mid // n ][mid % n] == target:
+            mid = (start + end) // 2
+            if matrix[mid // n][mid % n] == target:
                 return True
-            elif matrix[mid // n ][mid % n] > target:
-                end = mid 
-            else: start = mid
+            elif matrix[mid // n][mid % n] > target:
+                end = mid
+            else:
+                start = mid
         return False
-    
+
     # 记住红蓝染色法，-1 n的索引,满足条件1指向，满足条件2指向，如果题目稍复杂可以分开构造两个二分查找
     def searchRange(self, nums: list[int], target: int) -> list[int]:
-        def helper(t:int) -> int:
-            l,r = -1, len(nums)
+        def helper(t: int) -> int:
+            l, r = -1, len(nums)
             while l < r:
                 mid = (l + r) // 2
                 if nums[mid] < t:
@@ -1184,38 +1231,42 @@ class Solution:
                 else:
                     r = mid
             return r
-        
+
         left = helper(target)
         if left == len(nums) or nums[left] != target:
-            return [-1,-1]
-        return [left,helper(target + 1) - 1]
-    
-    # 红蓝染色法，右侧染色的条件，如果目标在左边递增的，那么当target < mid < end才行，如果在左侧递减的位置，那么在 target <= mid <= end 
+            return [-1, -1]
+        return [left, helper(target + 1) - 1]
+
+    # 红蓝染色法，右侧染色的条件，如果目标在左边递增的，那么当target < mid < end才行，如果在左侧递减的位置，那么在 target <= mid <= end
     def search(self, nums: list[int], target: int) -> int:
         end = nums[-1]
         l, r = -1, len(nums)
         while l + 1 < r:
             mid = (l + r) // 2
             # 染蓝条件：mid 在 target 右边（含 target 本身）
-            if (nums[mid] <= end and nums[mid] >= target) if target <= end else (nums[mid] <= end or nums[mid] >= target):
+            if (
+                (nums[mid] <= end and nums[mid] >= target)
+                if target <= end
+                else (nums[mid] <= end or nums[mid] >= target)
+            ):
                 r = mid
             else:
                 l = mid
         return r if r < len(nums) and nums[r] == target else -1
-    
+
     # 旋转数组的最小值
     def findMin(self, nums: list[int]) -> int:
         end = nums[-1]
-        l,r = -1,len(nums)
+        l, r = -1, len(nums)
         while l + 1 < r:
-            mid = (l + r)//2
+            mid = (l + r) // 2
             print(f"l is {l} and r is {r} mid is {mid} nums[mid] is {nums[mid]}")
             if nums[mid] <= end:
                 r = mid
             else:
                 l = mid
         return nums[r] if r < len(nums) else -1
-    
+
     # 这个题目红蓝染色做不出来，需要切分判断左最大和右最小是否满足条件,修改中间划分的数量可以做到前k个排序的数量
     def findMedianSortedArrays(self, nums1: list[int], nums2: list[int]) -> float:
         # 确保nums1最短
@@ -1224,7 +1275,7 @@ class Solution:
         m = len(nums1)
         n = len(nums2)
         total = m + n
-        l,r = -1,m + 1
+        l, r = -1, m + 1
 
         while l + 1 < r:
             mid = (l + r) // 2
@@ -1232,23 +1283,397 @@ class Solution:
             r1 = mid
             l2 = total // 2 - 2 - l1
             r2 = l2 + 1
-            
+
             left1 = nums1[l1] if l1 >= 0 else -inf
             right1 = nums1[r1] if r1 < m else inf
             left2 = nums2[l2] if l2 >= 0 else -inf
             right2 = nums2[r2] if r2 < n else inf
-            
+
             if left1 <= right2 and left2 <= right1:
-                return min(right1,right2) if total % 2 == 1 else (max(left1,left2)+min(right1,right2)) / 2
+                return (
+                    min(right1, right2)
+                    if total % 2 == 1
+                    else (max(left1, left2) + min(right1, right2)) / 2
+                )
             elif left1 <= right2:
                 l = mid
-            else: r = mid
-            
-        return -1.0
-    
-    def isValid(self, s: str) -> bool:
-        
-    
+            else:
+                r = mid
 
-            
-             
+        return -1.0
+
+    def isValid(self, s: str) -> bool:
+        st = []
+        pair = {"{": "}", "(": ")", "[": "]"}
+        for ch in s:
+            if st and st[-1] in pair and ch == pair[st[-1]]:
+                st.pop()
+                continue
+            st.append(ch)
+        return len(st) == 0
+
+    # 注意数字别搞错
+    def decodeString(self, s: str) -> str:
+        st: list[str] = []
+        for ch in s:
+            if ch != "]":
+                st.append(ch)
+                continue
+
+            sub = ""
+            while st[-1] != "[":
+                sub = st.pop() + sub
+            st.pop()
+
+            num = ""
+
+            while st and st[-1].isdigit():
+                num = st.pop() + num
+
+            st.append(sub * int(num))
+
+        return "".join(st)
+
+    # 维护一个单调递减的栈，存入所在的索引
+    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:
+        ans = [0] * len(temperatures)
+        st = []
+        for i, t in enumerate(temperatures):
+            while st and t > temperatures[st[-1]]:
+                cur = st.pop()
+                ans[cur] = i - cur
+            st.append(i)
+        return ans
+
+    # 和上个题目结构几乎完全一样，维护单调递增的序列
+    def largestRectangleArea(self, heights: list[int]) -> int:
+        ans = 0
+        st = []
+        heights = [0] + heights + [0]
+        for i, h in enumerate[int](heights):
+            while st and h < heights[st[-1]]:
+                cur = st.pop()
+                ans = max(ans, heights[cur] * (i - st[-1] - 1))
+            st.append(i)
+        return ans
+
+    def findKthLargest(self, nums: list[int], k: int) -> int:
+        heap = [-x for x in nums]
+        heapq.heapify(heap)
+        return [-heapq.heappop(heap) for _ in range(k)][-1]
+
+    # 统计一遍词频，然后反着插入拿最大的几个,最重要的是这个counter和most这俩可以大幅压缩行数
+    def topKFrequent(self, nums: list[int], k: int) -> list[int]:
+        return [num for num, _ in Counter(nums).most_common(k)]
+
+    # 遍历过程当中找到当前的最小值，每次往前继续遍历知道最大值的多是
+    def maxProfit(self, prices: list[int]) -> int:
+        m = 1 << 31
+        res = 0
+        for price in prices:
+            m = min(m, price)
+            res = max(price - m, res)
+        return res
+
+    # 遍历的过程当中知道能最远距离，判断现在的位置是否大于之前计算的最远距离
+    def canJump(self, nums: list[int]) -> bool:
+        farthest = 0
+        for i, num in enumerate(nums):
+            if i > farthest:
+                return False
+            farthest = max(num + i, farthest)
+        return True
+
+    # 相当于比上一个题目多了一个维度，除了要记住未来的最远位置，还要每次到达特定位置进行更新，这次的更新都是当前搜索出的最远的位置
+    # 当下次进行更新时，这次更新已经收集了整个区间的最远距离，那这将会是合适的距离
+    def jump(self, nums: list[int]) -> int:
+        farthest = 0
+        cur_end = 0
+        step = 0
+        for i in range(len(nums) - 1):
+            farthest = max(nums[i] + i, farthest)
+            if i == cur_end:
+                cur_end = farthest
+                step += 1
+        return step
+
+    # 看清题目，要的是让相同的字符只出现在一个子串里面，先记录最后位置，那么这个题转换为上一个题目
+    def partitionLabels(self, s: str) -> list[int]:
+        res = []
+        last = {ch: i for i, ch in enumerate(s)}
+        start = end = 0
+        for i, ch in enumerate(s):
+            end = max(end, last[ch])
+            if i == end:
+                res.append(end - start + 1)
+                start = i + 1
+        return res
+
+    # 令dp为这级的台阶走的方法数
+    # if dp[n] = dp[n - 1] + dp[n - 2]
+    # 可以通过滑动窗口让空间复杂度变为1，但是我懒得做了
+    def climbStairs(self, n: int) -> int:
+        dp = [0] * n
+        for i in range(n):
+            if i == 0:
+                dp[i] = 1
+            elif i == 1:
+                dp[i] = 2
+            else:
+                dp[i] = dp[i - 1] + dp[i - 2]
+        return dp[-1] if n > 0 else 0
+
+    # 杨辉三角，感觉挺繁复的一个题目，保留这上一层的结果，使用二维dp可以比较优雅的做出
+    # dp[i][j] = dp[i - 1][j - 1] + dp[i - 1][j]
+    def generate(self, numRows: int) -> list[list[int]]:
+        dp = [[1] * (n + 1) for n in range(numRows)]
+        for i in range(2, numRows):
+            for j in range(1, i):
+                dp[i][j] = dp[i - 1][j - 1] + dp[i - 1][j]
+        return dp
+
+    # 当我偷窃第i家时，最高获得的金额是我偷上上家时的最大金额，
+    # 因为如果上上上家金额比上上家大那么上上家就不是最大金额了当然可能上一家的最大金额比这里大
+    # 那么这里的最大金额是上一家的金额
+    # dp[i] = max(nums[i] + dp[i - 2], dp[i - 1])
+    def rob(self, nums: list[int]) -> int:
+        if len(nums) == 1:
+            return nums[0]
+
+        dp = [nums[0]] * len(nums)
+        dp[1] = max(nums[0], nums[1])
+        for i in range(2, len(nums)):
+            dp[i] = max(nums[i] + dp[i - 2], dp[i - 1])
+
+        return dp[-1]
+
+    # 将数字拆成完全平方数
+    # 我们需要思考完全平方数之前的关联，使用dp[i] = min(dp[i - j * j], i^2 < i) + 1
+    def numSquares(self, n: int) -> int:
+        dp = [0] * (n + 1)
+        for i in range(1, n + 1):
+            j = 1
+            sq = i
+            while j * j <= i:
+                sq = min(dp[i - j * j], sq)
+                j += 1
+            dp[i] = sq + 1
+        return dp[n]
+
+    # 和上个题一模一样几乎，从平方变为在coins里了
+    def coinChange(self, coins: list[int], amount: int) -> int:
+        dp = [amount + 1] * (amount + 1)
+        dp[0] = 0
+        for i in range(1, amount + 1):
+            for coin in coins:
+                if i >= coin:
+                    dp[i] = min(dp[i - coin] + 1, dp[i])
+        return dp[amount] if dp[amount] < amount + 1 else -1
+
+    # 单词拆分，这里我们还是以单词的长度为dp，因为我们只要求是否能拼出
+    # 很显然，对于 if s[i - s..i] in wordDict: dp[i] = d[i - s]
+    def wordBreak(self, s: str, wordDict: list[str]) -> bool:
+        dp = [False] * (len(s) + 1)
+        dp[0] = True
+        for i in range(1, len(s) + 1):
+            for word in wordDict:
+                if (
+                    i >= len(word)
+                    and dp[i - len(word)] == True
+                    and word == s[i - len(word) : i]
+                ):
+                    dp[i] = True
+                    break
+
+        return dp[len(s)]
+
+    # 这个dp的意思是当前所有这个长度的最子序列当中，末尾最小的是什么，结果等于数组长度
+    def lengthOfLIS(self, nums: list[int]) -> int:
+        dp = []
+        for n in nums:
+            length = bisect_left(dp, n)
+            if length == len(dp):
+                dp.append(n)
+            else:
+                dp[length] = n
+        return len(dp)
+
+    # 找到最大的非空连续子数组
+    # 同时保存最大最小的值，负数乘以最小，正数乘以最大
+    def maxProduct(self, nums: list[int]) -> int:
+        dp1 = [0] * len(nums)
+        dp2 = [0] * len(nums)
+        dp1[0] = nums[0]
+        dp2[0] = nums[0]
+        for i in range(1, len(nums)):
+            dp1[i] = max(nums[i] * dp1[i - 1], nums[i], nums[i] * dp2[i - 1])
+            dp2[i] = min(nums[i] * dp2[i - 1], nums[i], nums[i] * dp1[i - 1])
+
+        return max(dp1)
+
+    # 这是01dp，这里揭示了背包dp本身其实是二维dp，每个物品其实都是数组的一个值，由于不能重复使用，因此我们反着遍历
+    def canPartition(self, nums: list[int]) -> bool:
+        if sum(nums) % 2 == 1:
+            return False
+        half = sum(nums) // 2
+        dp = [False] * (half + 1)
+        dp[0] = True
+        for num in nums:
+            for i in range(half, num - 1, -1):
+                if dp[i - num]:
+                    dp[i] = True
+            if dp[half]:  # 一旦凑出 half 直接提前结束
+                return True
+        return dp[half]
+
+    # 别忘了加上探出的左侧的区域前面已经连续的，然后就是dp公式，这个题目不难
+    def longestValidParentheses(self, s: str) -> int:
+        dp = [0] * len(s)
+        for i in range(1, len(s)):
+            if s[i] == ")":
+                j = i - dp[i - 1] - 1
+                if j >= 0 and s[j] == "(":
+                    dp[i] = (dp[j - 1] if j > 0 else 0) + dp[i - 1] + 2
+        return max(dp, default=0)
+
+    # 非常简单的题目，只需要给每个格子把可能的情况列出即可
+    def uniquePaths(self, m: int, n: int) -> int:
+        dp = [[0] * n for _ in range(m)]
+        # 首先第一行和第一列一定是1，先初始化
+        for i in range(m):
+            for j in range(n):
+                if i == 0 or j == 0:
+                    dp[i][j] = 1
+                else:
+                    dp[i][j] = dp[i - 1][j] + dp[i][j - 1]
+        return dp[m - 1][n - 1]
+
+    # 和上一题几乎一样，也超级简单的题目
+    def minPathSum(self, grid: list[list[int]]) -> int:
+        dp = [row[:] for row in grid]
+        for i in range(len(dp)):
+            for j in range(len(dp[0])):
+                if i == 0 and j > 0:
+                    dp[0][j] += dp[0][j - 1]
+                elif j == 0 and i > 0:
+                    dp[i][0] += dp[i - 1][0]
+                elif i > 0 and j > 0:
+                    dp[i][j] += min(dp[i - 1][j], dp[i][j - 1])
+        return dp[-1][-1]
+
+    # 别搞错遍历顺序，从右下角开始，这个dp方法时间空间复杂度双高，dp为简单的中间推两边
+    def longestPalindrome(self, s: str) -> str:
+        dp = [[False] * len(s) for _ in range(len(s))]
+        maxlen = 1
+        start = end = 0
+
+        for i in range(len(s) - 1, -1, -1):
+            for j in range(i, len(s)):
+                if s[i] == s[j] and (j - i <= 2 or dp[i + 1][j - 1]):
+                    dp[i][j] = True
+                    if j - i + 1 > maxlen:
+                        maxlen = j - i + 1
+                        start, end = i, j
+        return s[start : end + 1]
+
+    # 记住dp条件是左上角转移和上下最大的转移，然后就是需要0打头防止作为防呆区域
+    def longestCommonSubsequence(self, text1: str, text2: str) -> int:
+        dp = [[0] * (len(text2) + 1) for _ in range(len(text1) + 1)]
+        for i in range(1, len(text1) + 1):
+            for j in range(1, len(text2) + 1):
+                if text1[i - 1] == text2[j - 1]:
+                    dp[i][j] = dp[i - 1][j - 1] + 1
+                else:
+                    dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+        return dp[-1][-1]
+
+    # 编辑距离，挨个比对字符的编辑距离，取最小,依旧别忘了0开头的防呆设计，然后dp是相同时取左上角，不同时三相最小 + 1
+    # 特别的，相同时dp[i][j]的值和上下没关系，你都把相同的值给去掉了
+    def minDistance(self, word1: str, word2: str) -> int:
+        dp = [[0] * (len(word2) + 1) for _ in range(len(word1) + 1)]
+        for i in range(len(word1) + 1):
+            dp[i][0] = i
+        for j in range(len(word2) + 1):
+            dp[0][j] = j
+        for i in range(1, len(word1) + 1):
+            for j in range(1, len(word2) + 1):
+                if word1[i - 1] == word2[j - 1]:
+                    dp[i][j] = dp[i - 1][j - 1]
+                elif word1[i - 1] != word2[j - 1]:
+                    dp[i][j] = min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]) + 1
+        return dp[-1][-1]
+
+    # 单个数字是位运算 a^a=0 a^0=a
+    def singleNumber(self, nums: list[int]) -> int:
+        res = 0
+        for num in nums:
+            res = res ^ num
+        return res
+
+    # 多数元素，所有不同的元素一换一，赢得肯定是占比多的
+    def majorityElement(self, nums: list[int]) -> int:
+        cur = [nums[0], 1]
+        for i in range(1, len(nums)):
+            if cur[0] == nums[i]:
+                cur[1] += 1
+            else:
+                if cur[1] == 0:
+                    cur[0] = nums[i]
+                    cur[1] += 1
+                else:
+                    cur[1] -= 1
+        return cur[0]
+
+    # 这个可以是普通的三色棋问题，我们使用二次扫描快速做出
+    def sortColors(self, nums: list[int]) -> None:
+        r, w, b = 0, 0, 0
+        for num in nums:
+            if num == 0:
+                r += 1
+            if num == 1:
+                w += 1
+            if num == 2:
+                b += 1
+        for i in range(len(nums)):
+            if 0 <= i < r:
+                nums[i] = 0
+            if r <= i < r + w:
+                nums[i] = 1
+            if r + w <= i:
+                nums[i] = 2
+
+    # 首先从右往左找到不增点，然后将从右往左的且比他大的值做交换，并翻转剩下内容
+    # 使用while标记索引老老实实算，不要乱搞别的
+    def nextPermutation(self, nums: list[int]) -> None:
+        n = len(nums)
+
+        cur = n - 2
+        while cur >= 0 and nums[cur] >= nums[cur + 1]:
+            cur -= 1
+
+        if cur >= 0:
+            sw = n - 1
+            while nums[sw] <= nums[cur]:
+                sw -= 1
+            nums[sw], nums[cur] = nums[cur], nums[sw]
+
+        l, r = cur + 1, n - 1
+        while l < r:
+            nums[l], nums[r] = nums[r], nums[l]
+            l += 1
+            r -= 1
+
+    # 数组看作静态链表,解法是环形链表
+    def findDuplicate(self, nums: list[int]) -> int:
+        slow = fast = 0
+
+        while True:
+            slow = nums[slow]
+            fast = nums[nums[fast]]
+            if slow == fast:
+                slow = 0
+                while slow != fast:
+                    slow = nums[slow]
+                    fast = nums[fast]
+                break
+        return slow
