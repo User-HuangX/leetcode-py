@@ -1677,3 +1677,62 @@ class Solution:
                     fast = nums[fast]
                 break
         return slow
+
+    def generateParenthesis(self, n: int) -> list[str]:
+        res = []
+        left = 0
+
+        def backtracing(path: str):
+            nonlocal left
+            if left > n:
+                return
+            if len(path) == 2 * n:
+                if left == 0:
+                    res.append(path)
+                return
+            for ch in ["(",")"]:
+                if ch == ")" and left <= 0:
+                    continue
+                if ch == "(":
+                    left += 1
+                else :
+                    left -= 1
+                backtracing(path + ch)
+                if ch == "(":
+                    left -= 1
+                else :
+                    left += 1
+        backtracing("")
+        return res
+    #总体思路是直接dfs搜就行
+    def exist(self, board: list[list[str]], word: str) -> bool:
+        length = 0
+        res = False
+        def backtracing(p: list[int]):
+            nonlocal length
+            nonlocal res
+            if res :
+                return
+            if board[p[0]][p[1]] != word[length]:
+                return
+            if length == len(word) - 1:
+                res = True
+                return
+
+            tmp = board[p[0]][p[1]]
+
+            board[p[0]][p[1]] = "#"
+            for i,j in [(p[0],p[1] + 1),(p[0],p[1] - 1),(p[0] + 1,p[1]),(p[0] - 1,p[1])]:
+                if not 0 <= i < len(board) or not 0 <= j < len(board[0]) or board[i][j] == "#":
+                    continue
+                length += 1
+                backtracing([i,j])
+                length -= 1
+            board[p[0]][p[1]] = tmp
+
+        for i in range(len(board)):
+            for j in range(len(board[0])):
+                # 找到队头
+                if board[i][j] == word[0]:
+                    backtracing([i,j])
+        return res
